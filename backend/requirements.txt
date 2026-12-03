@@ -1,0 +1,8 @@
+# Compatibility pip requirements; backend/pyproject.toml and uv.lock are canonical.
+fastapi==0.115.6
+langchain>=0.3,<2
+litellm>=1.80,<2
+paho-mqtt==2.1.0
+python-dotenv>=1,<2
+uvicorn[standard]==0.34.0
+
