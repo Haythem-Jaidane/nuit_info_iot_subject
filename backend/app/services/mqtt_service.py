@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from typing import Any, Callable, Coroutine
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import paho.mqtt.client as mqtt
@@ -23,8 +24,16 @@ class MqttService:
         telemetry: TelemetryService,
         connections: ConnectionManager,
     ) -> None:
-        self.host = os.getenv("MQTT_HOST", "localhost")
-        self.port = int(os.getenv("MQTT_PORT", "1883"))
+        mqtt_url = os.getenv("MQTT_URL")
+        if mqtt_url:
+            parsed_url = urlsplit(mqtt_url)
+            if parsed_url.scheme != "mqtt" or not parsed_url.hostname:
+                raise ValueError("MQTT_URL must be an mqtt:// URL with a hostname")
+            self.host = parsed_url.hostname
+            self.port = parsed_url.port or 1883
+        else:
+            self.host = os.getenv("MQTT_HOST", "localhost")
+            self.port = int(os.getenv("MQTT_PORT", "1883"))
         self.event_topic = os.getenv("MQTT_TOPIC", "universe/timeline")
         self.position_topic = os.getenv("POSITION_TOPIC", "universe/positions")
         self.telemetry_topic = os.getenv("TELEMETRY_TOPIC", "universe/telemetry")

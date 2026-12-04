@@ -1,6 +1,6 @@
 # Kubernetes deployment
 
-The manifests deploy the Next.js frontend, FastAPI backend, MCP server, Mosquitto, and PostgreSQL into the `universe-twin` namespace. PostgreSQL and Mosquitto use persistent volume claims. The backend remains a single replica because events, telemetry, positions, and WebSocket clients are held in process memory; people and chat/session records are stored in PostgreSQL.
+The manifests deploy the Next.js frontend, FastAPI backend, MCP server, and Mosquitto into the `universe-twin` namespace. The backend stores people and chat/session records in SQLite on a persistent volume; Mosquitto also uses persistent storage. The backend remains a single replica because events, telemetry, positions, and WebSocket clients are held in process memory.
 
 ## Build images
 
@@ -27,12 +27,10 @@ docker build \
 
 ## Configure credentials and deploy
 
-Create the namespace and database password Secret before applying the manifests. Use a strong password made of URL-safe characters because the backend builds its SQLAlchemy URL from this value:
+Create the namespace before applying the manifests:
 
 ```bash
 kubectl apply -f infra/k8s/namespace.yaml
-kubectl -n universe-twin create secret generic database-credentials \
-  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 ```
 
 Add provider credentials to a Secret when chat, event generation, or feed scraping needs them. Keep these values in a secret manager for shared or production clusters:
@@ -50,7 +48,7 @@ kubectl apply -k infra/k8s
 kubectl -n universe-twin get pods,services,pvc,ingress
 ```
 
-The cluster needs a default StorageClass for the two volume claim templates and an NGINX Ingress Controller. Point `universe-twin.local` to the ingress address (for a local cluster, add the address to `/etc/hosts`). To skip Ingress, run each port-forward command in a separate terminal:
+The cluster needs a default StorageClass for the backend and Mosquitto persistent volume claims and an NGINX Ingress Controller. Point `universe-twin.local` to the ingress address (for a local cluster, add the address to `/etc/hosts`). To skip Ingress, run each port-forward command in a separate terminal:
 
 ```bash
 kubectl -n universe-twin port-forward service/frontend 3000:3000
@@ -62,6 +60,6 @@ With Ingress configured, open `http://universe-twin.local`; the API docs are at 
 
 ## Storage and operations
 
-PostgreSQL claims 8 GiB and Mosquitto claims 1 GiB. Claim deletion can delete the stored data depending on the cluster's reclaim policy, so take backups before removing persistent volumes. To reach MQTT from outside the cluster, forward the MQTT service ports with `kubectl -n universe-twin port-forward service/mqtt 1883:1883 9001:9001`.
+SQLite and Mosquitto each use a 1 GiB persistent volume claim. Claim deletion can delete stored data depending on the cluster's reclaim policy, so take backups before removing persistent volumes. To reach MQTT from outside the cluster, forward the MQTT service ports with `kubectl -n universe-twin port-forward service/mqtt 1883:1883 9001:9001`.
 
 To use another hostname or TLS, update the host in `ingress.yaml` and the matching `CORS_ORIGINS` values in `configmap.yaml`. The application API and WebSocket use the ingress host automatically.

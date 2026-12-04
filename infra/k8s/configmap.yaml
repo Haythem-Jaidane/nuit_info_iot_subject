@@ -3,8 +3,7 @@ kind: ConfigMap
 metadata:
   name: universe-twin-config
 data:
-  MQTT_HOST: mqtt
-  MQTT_PORT: "1883"
+  MQTT_URL: mqtt://mqtt:1883
   MQTT_TOPIC: universe/timeline
   POSITION_TOPIC: universe/positions
   TELEMETRY_TOPIC: universe/telemetry

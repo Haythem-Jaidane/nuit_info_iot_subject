@@ -16,6 +16,8 @@ Then open:
 - API docs: http://localhost:8000/docs
 - MQTT: `localhost:1883` (WebSocket listener on `localhost:9001`)
 
+For a server deployment, copy [.env.example](./.env.example) to `.env` and set the public frontend, backend, WebSocket, and MQTT URLs. The Docker Compose network uses `http://backend:8000` and `mqtt://mqtt:1883` internally; browser clients use the public URLs. The backend stores database records in SQLite on a persistent volume, so no PostgreSQL service is needed.
+
 ## Kubernetes deployment
 
 Kustomize manifests and deployment instructions are in [infra/k8s/README.md](./infra/k8s/README.md).

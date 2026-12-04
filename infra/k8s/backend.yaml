@@ -27,24 +27,6 @@ spec:
         app.kubernetes.io/name: backend
     spec:
       terminationGracePeriodSeconds: 30
-      initContainers:
-        - name: wait-for-postgres
-          image: postgres:17-alpine
-          imagePullPolicy: IfNotPresent
-          command:
-            - sh
-            - -c
-            - until pg_isready -h postgres -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do echo 'waiting for postgres'; sleep 2; done
-          env:
-            - name: POSTGRES_DB
-              value: universe_twin
-            - name: POSTGRES_USER
-              value: universe_twin
-            - name: PGPASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: database-credentials
-                  key: POSTGRES_PASSWORD
       containers:
         - name: backend
           image: universe-twin-backend:local
@@ -53,19 +35,17 @@ spec:
             - name: http
               containerPort: 8000
           env:
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: database-credentials
-                  key: POSTGRES_PASSWORD
             - name: DATABASE_URL
-              value: postgresql+asyncpg://universe_twin:$(POSTGRES_PASSWORD)@postgres:5432/universe_twin
+              value: sqlite+aiosqlite:////app/data/universe_twin.db
           envFrom:
             - configMapRef:
                 name: universe-twin-config
             - secretRef:
                 name: backend-provider-secrets
                 optional: true
+          volumeMounts:
+            - name: backend-data
+              mountPath: /app/data
           startupProbe:
             httpGet:
               path: /health
@@ -91,3 +71,7 @@ spec:
             limits:
               cpu: 1000m
               memory: 512Mi
+      volumes:
+        - name: backend-data
+          persistentVolumeClaim:
+            claimName: backend-data
