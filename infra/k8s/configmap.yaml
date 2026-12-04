@@ -7,7 +7,7 @@ data:
   MQTT_TOPIC: universe/timeline
   POSITION_TOPIC: universe/positions
   TELEMETRY_TOPIC: universe/telemetry
-  CORS_ORIGINS: http://universe-twin.local,https://universe-twin.local,http://localhost:3000
+  CORS_ORIGINS: https://venerable-kitten-ab8503.netlify.app,http://universe-twin.local,https://universe-twin.local,http://localhost:3000
   LITELLM_MODEL: gemini/gemini-3.8-flash
   LITELLM_FALLBACK_MODELS: anthropic/claude-haiku-latest
   LITELLM_API_BASE: ""

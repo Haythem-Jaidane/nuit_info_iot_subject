@@ -43,7 +43,7 @@ origins = [
     origin.strip()
     for origin in os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:3000,http://51.79.172.179:3000",
+        "https://venerable-kitten-ab8503.netlify.app,http://localhost:3000,http://51.79.172.179:3000",
     ).split(",")
     if origin.strip()
 ]

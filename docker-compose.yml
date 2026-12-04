@@ -12,7 +12,7 @@ services:
       MQTT_TOPIC: universe/timeline
       POSITION_TOPIC: universe/positions
       TELEMETRY_TOPIC: universe/telemetry
-      CORS_ORIGINS: ${FRONTEND_URL:-http://51.79.172.179:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://venerable-kitten-ab8503.netlify.app,http://localhost:3000,http://51.79.172.179:3000}
       DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////app/data/universe_twin.db}
     volumes:
       - backend-data:/app/data
