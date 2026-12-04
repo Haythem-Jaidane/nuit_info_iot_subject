@@ -8,8 +8,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .controllers.api_controller import ApiController
+from .controllers.persistence_controller import PersistenceController
 from .controllers.stream_controller import StreamController
 from .routes.api_routes import create_api_router
+from .routes.persistence_routes import create_persistence_router
 from .routes.stream_routes import create_stream_router
 from .services.runtime import TwinRuntime
 
@@ -19,11 +21,15 @@ runtime = TwinRuntime()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    tasks = await runtime.start()
+    tasks = []
     try:
+        await runtime.initialize()
+        tasks = await runtime.start()
         yield
     finally:
-        await runtime.stop(tasks)
+        if tasks:
+            await runtime.stop(tasks)
+        await runtime.database.close()
 
 
 app = FastAPI(
@@ -43,4 +49,5 @@ app.add_middleware(
 )
 
 app.include_router(create_api_router(ApiController(runtime)))
+app.include_router(create_persistence_router(PersistenceController(runtime)))
 app.include_router(create_stream_router(StreamController(runtime)))

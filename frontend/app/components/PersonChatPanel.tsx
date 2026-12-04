@@ -72,6 +72,7 @@ export default function PersonChatPanel({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (messages.length === 0 && !isPending) return;
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [isOpen, personId, messages.length, isPending]);
 
@@ -179,7 +180,7 @@ export default function PersonChatPanel({
           </div>
 
           <div className="chat-context">
-            <span>Sim {simYear}.{String(simMonth).padStart(2, "0")}</span>
+            <span>Sim {simYear}.{simMonth.toLocaleString("en-US", { minimumIntegerDigits: 2, useGrouping: false })}</span>
             <span>{activePerson.role}</span>
             <span>{activePosition ? `${activePosition.realm} · ${activePosition.label}` : activePerson.origin}</span>
             <span>

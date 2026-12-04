@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timezone
 
-from ..models import PersonTelemetry
+from ..models import Person, PersonTelemetry
 
 
 class TelemetryStore:
@@ -26,6 +27,10 @@ class TelemetryStore:
             self._telemetry[telemetry.person_id] = telemetry
             return True
 
+    def remove(self, person_id: str) -> None:
+        with self._lock:
+            self._telemetry.pop(person_id, None)
+
 
 class TelemetryService:
     def __init__(self, initial: list[PersonTelemetry]) -> None:
@@ -36,3 +41,22 @@ class TelemetryService:
 
     def upsert(self, telemetry: PersonTelemetry) -> bool:
         return self.store.upsert(telemetry)
+
+    def register_person(self, person: Person) -> PersonTelemetry:
+        telemetry = PersonTelemetry(
+            person_id=person.id,
+            person_name=person.name,
+            call_sign=person.call_sign,
+            heartbeat_bpm=68,
+            brain_status="STANDBY",
+            brain_load=50,
+            oxygen_pct=98.0,
+            signal_quality=90,
+            egg_trace=[],
+            updated_at=datetime.now(timezone.utc).isoformat(),
+        )
+        self.store.upsert(telemetry)
+        return telemetry
+
+    def remove(self, person_id: str) -> None:
+        self.store.remove(person_id)

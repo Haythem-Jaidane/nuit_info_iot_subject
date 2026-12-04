@@ -8,7 +8,7 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 from app.models import ChatRequest
-from app.seed_data import EVENTS, PEOPLE_BY_ID
+from app.seed_data import PEOPLE_BY_ID
 from app.services.chat_service import ChatService
 from app.services.event_service import EventService
 
@@ -44,7 +44,7 @@ async def run_inline(function, *args, **kwargs):
 
 
 class ChatServiceTests(unittest.IsolatedAsyncioTestCase):
-    async def test_routes_seed_context_through_litellm_with_provider_fallback(self) -> None:
+    async def test_routes_retrieved_context_through_litellm_with_provider_fallback(self) -> None:
         with (
             patch.dict(
                 os.environ,
@@ -57,7 +57,7 @@ class ChatServiceTests(unittest.IsolatedAsyncioTestCase):
             patch("app.services.chat_service.asyncio.to_thread", run_inline),
         ):
             events = EventService(
-                EVENTS,
+                [],
                 PEOPLE_BY_ID,
                 lambda _event: None,
                 lambda _event: asyncio.sleep(0),
@@ -78,7 +78,6 @@ class ChatServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(FakeRouter.request["model"], "universe-chat-primary")
         messages = FakeRouter.request["messages"]
         system_message = next(message for message in messages if message["role"] == "system")
-        self.assertIn("The first open climate commons", system_message["content"])
         self.assertIn("fictional", system_message["content"])
         self.assertIn("New Horizons launches toward Pluto", system_message["content"])
         self.assertEqual(response.answer, "A fictional timeline answer.")
@@ -96,7 +95,7 @@ class ChatServiceTests(unittest.IsolatedAsyncioTestCase):
             patch("app.services.chat_service.asyncio.to_thread", run_inline),
         ):
             events = EventService(
-                EVENTS,
+                [],
                 PEOPLE_BY_ID,
                 lambda _event: None,
                 lambda _event: asyncio.sleep(0),

@@ -21,7 +21,6 @@ from ..models import (
 def create_api_router(controller: ApiController) -> APIRouter:
     router = APIRouter()
     router.add_api_route("/health", controller.health, methods=["GET"])
-    router.add_api_route("/api/people", controller.people, methods=["GET"], response_model=list[Person])
     router.add_api_route("/api/positions", controller.positions, methods=["GET"], response_model=list[PersonPosition])
     router.add_api_route("/api/telemetry", controller.telemetry, methods=["GET"], response_model=list[PersonTelemetry])
 

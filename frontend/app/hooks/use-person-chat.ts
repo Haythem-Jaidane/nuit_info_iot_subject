@@ -3,7 +3,9 @@
 import { useCallback, useRef, useState } from "react";
 import type { ChatApiResponse, ChatMessage } from "../types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (
+  process.env.NODE_ENV === "development" ? "http://localhost:8000" : ""
+);
 const MAX_HISTORY_MESSAGES = 12;
 const MAX_CONTENT_LENGTH = 4000;
 
@@ -26,6 +28,7 @@ export function usePersonChat() {
     personId: string,
     rawText: string,
     simDate?: { year: number; month: number },
+    simulationContext?: { sessionId: string; personIds: string[] },
   ) => {
     const content = rawText.trim().slice(0, MAX_CONTENT_LENGTH);
     if (!personId || !content || pendingByPerson[personId]) return;
@@ -64,6 +67,10 @@ export function usePersonChat() {
           message: content,
           history,
           person_id: personId,
+          ...(simulationContext ? {
+            simulation_session_id: simulationContext.sessionId,
+            simulation_person_ids: simulationContext.personIds,
+          } : {}),
           ...(simDate ? { year: simDate.year, month: simDate.month } : {}),
         }),
       });

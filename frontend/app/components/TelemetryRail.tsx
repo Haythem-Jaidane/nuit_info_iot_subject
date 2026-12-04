@@ -17,7 +17,6 @@ export default function TelemetryRail({ telemetry, onOpenChat }: TelemetryRailPr
       <div className="telemetry-head">
         <div>
           <h2>{telemetry?.person_name ?? "Awaiting signal"}</h2>
-          <p>{telemetry ? `${telemetry.call_sign} · selected signal` : "No subject selected"}</p>
         </div>
         {onOpenChat && (
           <button type="button" className="icon-btn" onClick={onOpenChat} title="Open subject chat" aria-label="Open subject chat">
@@ -27,10 +26,6 @@ export default function TelemetryRail({ telemetry, onOpenChat }: TelemetryRailPr
       </div>
 
       <section className="vital" aria-label="Heartbeat">
-        <div className="vital-head">
-          <span>Heartbeat</span>
-          <span className="live-tag">Live</span>
-        </div>
         <div className="vital-number">
           {telemetry?.heartbeat_bpm ?? "–"}
           <span>BPM</span>
@@ -39,16 +34,13 @@ export default function TelemetryRail({ telemetry, onOpenChat }: TelemetryRailPr
           <span style={{ width: `${Math.min(100, ((telemetry?.heartbeat_bpm ?? 0) / 120) * 100)}%` }} />
         </div>
         <div className="vital-meta">
+          <span>{telemetry ? `${telemetry.call_sign} · selected signal` : "No subject selected"}</span>
           <span>O2 <b>{telemetry ? `${telemetry.oxygen_pct.toFixed(1)}%` : "–"}</b></span>
           <span>Signal <b>{telemetry ? `${telemetry.signal_quality}%` : "–"}</b></span>
         </div>
       </section>
 
       <section className="vital" aria-label="Neural load">
-        <div className="vital-head">
-          <span>Neural load</span>
-          <span className="live-tag">{telemetry?.brain_status ?? "No data"}</span>
-        </div>
         <div className="vital-number">
           {telemetry ? telemetry.brain_load : "–"}
           <span>%</span>
@@ -57,7 +49,7 @@ export default function TelemetryRail({ telemetry, onOpenChat }: TelemetryRailPr
           <span style={{ width: `${telemetry?.brain_load ?? 0}%` }} />
         </div>
         <div className="vital-meta">
-          <span>Cognitive <b>{telemetry?.brain_status?.toLowerCase() ?? "–"}</b></span>
+          <span>Neural load · <b>{telemetry?.brain_status ?? "No data"}</b></span>
           <span>Channel <b>EGG-01</b></span>
         </div>
       </section>

@@ -32,7 +32,9 @@ class SimulationService:
             tick += 1
             now = datetime.now(timezone.utc).isoformat()
             for index, current in enumerate(self.positions.all()):
-                anchor_lat, anchor_lon = self.positions.anchors[current.person_id]
+                anchor_lat, anchor_lon = self.positions.anchors.get(
+                    current.person_id, (current.latitude, current.longitude)
+                )
                 phase = tick * 0.18 + index * 0.82
                 amplitude = 0.018 if current.realm == "Earth" else 0.12
                 latitude = max(-89.5, min(89.5, anchor_lat + math.sin(phase) * amplitude))

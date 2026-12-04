@@ -29,7 +29,7 @@ export default function LiveMap({ positions, selectedPersonId, followPerson, onS
   const selectedPosition = positions.find((position) => position.person_id === selectedPersonId);
 
   return (
-    <MapContainer className="leaflet-live-map" center={[20, 0] as LatLngExpression} zoom={2} minZoom={2} maxZoom={13} worldCopyJump scrollWheelZoom zoomControl={false}>
+    <MapContainer className="leaflet-live-map" center={[20, 0] as LatLngExpression} zoom={2} minZoom={2} maxZoom={13} worldCopyJump scrollWheelZoom={false} zoomControl={false}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

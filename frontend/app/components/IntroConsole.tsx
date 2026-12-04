@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowRight, Check, MessageSquare } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { realmColors } from "../lib/realms";
-import type { LivePosition, PersonProfile, PersonTelemetry, TimelineEvent } from "../types";
+import type { LivePosition, PersonCreatePayload, PersonProfile, PersonTelemetry, TimelineEvent } from "../types";
 
 type IntroConsoleProps = {
   people: PersonProfile[];
@@ -14,6 +14,7 @@ type IntroConsoleProps = {
   onTogglePerson: (personId: string) => void;
   onSelectGroup: (personIds: string[]) => void;
   onChatWithPerson: (personId: string) => void;
+  onCreatePerson: (payload: PersonCreatePayload) => Promise<PersonProfile>;
   onLaunch: () => void;
   onLaunchAtEvent: (event: TimelineEvent) => void;
 };
@@ -63,12 +64,27 @@ export default function IntroConsole({
   onTogglePerson,
   onSelectGroup,
   onChatWithPerson,
+  onCreatePerson,
   onLaunch,
   onLaunchAtEvent,
 }: IntroConsoleProps) {
+  const [personDraft, setPersonDraft] = useState<Omit<PersonProfile, "id">>({
+    name: "",
+    call_sign: "",
+    role: "",
+    origin: "",
+    accent: "#75a7ff",
+    status: "Active",
+    bio: "",
+  });
+  const [isSavingPerson, setIsSavingPerson] = useState(false);
+  const [personSaveError, setPersonSaveError] = useState<string | null>(null);
   const positionById = new Map(positions.map((item) => [item.person_id, item]));
   const telemetryById = new Map(telemetry.map((item) => [item.person_id, item]));
   const selectedSet = new Set(selectedIds);
+  const ledgerEvents = events.length > 9
+    ? Array.from({ length: 9 }, (_, index) => events[Math.round((index * (events.length - 1)) / 8)])
+    : events;
 
   const earthIds = people
     .filter((person) => positionById.get(person.id)?.realm === "Earth")
@@ -79,6 +95,36 @@ export default function IntroConsole({
       return realm && realm !== "Earth";
     })
     .map((person) => person.id);
+
+  const handleAddPerson = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSavingPerson(true);
+    setPersonSaveError(null);
+    try {
+      await onCreatePerson({
+        ...personDraft,
+        name: personDraft.name.trim(),
+        call_sign: personDraft.call_sign.trim(),
+        role: personDraft.role.trim(),
+        origin: personDraft.origin.trim(),
+        status: personDraft.status.trim() || "Active",
+        bio: personDraft.bio.trim(),
+      });
+      setPersonDraft({
+        name: "",
+        call_sign: "",
+        role: "",
+        origin: "",
+        accent: "#75a7ff",
+        status: "Active",
+        bio: "",
+      });
+    } catch (error) {
+      setPersonSaveError(error instanceof Error ? error.message : "Could not save this person.");
+    } finally {
+      setIsSavingPerson(false);
+    }
+  };
 
   return (
     <div>
@@ -91,11 +137,11 @@ export default function IntroConsole({
         <div className="hero-body">
           <div className="hero-copy" data-reveal style={REVEAL(1)}>
             <p className="hero-lead">
-              A fictional observatory for eight people moving between Earth, orbit, the Moon, Mars and deep space. Read
+              A fictional observatory for a crew moving between Earth, orbit, the Moon, Mars and deep space. Read
               the decisions that carried them outward, then replay forty years of milestones month by month.
             </p>
             <div className="hero-actions">
-              <button type="button" className="btn btn-primary" onClick={onLaunch} disabled={selectedIds.length === 0}>
+              <button type="button" className="btn btn-primary" onClick={onLaunch} disabled={selectedIds.length === 0 || isSavingPerson}>
                 Launch simulation
                 <ArrowRight size={17} />
               </button>
@@ -125,15 +171,17 @@ export default function IntroConsole({
 
       <section className="ledger shell" id="ledger" aria-labelledby="ledger-title">
         <div className="section-head" data-reveal>
-          <h2 id="ledger-title">Forty years, nine decisions.</h2>
+          <h2 id="ledger-title">Forty years, open record.</h2>
           <p>
-            Each entry opens the console at the month it happened. The record is fictional; the science underneath it is
-            not.
+            Recorded milestones open the console at the month they happened. The record is fictional; the science
+            underneath it is not.
           </p>
         </div>
 
         <ul className="ledger-list">
-          {events.map((event, index) => {
+          {ledgerEvents.length === 0 ? (
+            <li className="ledger-empty">No milestones have been recorded yet. Start the simulation to build the ledger.</li>
+          ) : ledgerEvents.map((event, index) => {
             const color = realmColors[event.location.realm];
             return (
               <li key={event.id} data-reveal style={REVEAL(index, 35)}>
@@ -199,7 +247,7 @@ export default function IntroConsole({
       <section className="subjects shell" aria-labelledby="subjects-title">
         <div className="subjects-head" data-reveal>
           <div>
-            <h2 id="subjects-title">Eight people, one shared record.</h2>
+          <h2 id="subjects-title">People, one shared record.</h2>
             <p>
               Choose who enters the simulation. Their positions, vitals and conversations stay in the console; the
               ledger stays open to everyone.
@@ -219,6 +267,86 @@ export default function IntroConsole({
               Clear
             </button>
           </div>
+        </div>
+
+        <div className="person-builder">
+          <div className="person-builder-copy">
+            <h3>Add a person</h3>
+            <p>New people are saved to the database for this simulation and removed when the session ends.</p>
+          </div>
+          <form className="person-form" onSubmit={handleAddPerson}>
+            <label className="person-field">
+              <span>Name <i aria-hidden="true">*</i></span>
+              <input
+                autoComplete="name"
+                maxLength={160}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, name: event.target.value }))}
+                required
+                value={personDraft.name}
+              />
+            </label>
+            <label className="person-field">
+              <span>Call sign <i aria-hidden="true">*</i></span>
+              <input
+                maxLength={80}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, call_sign: event.target.value }))}
+                required
+                value={personDraft.call_sign}
+              />
+            </label>
+            <label className="person-field">
+              <span>Role <i aria-hidden="true">*</i></span>
+              <input
+                maxLength={160}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, role: event.target.value }))}
+                required
+                value={personDraft.role}
+              />
+            </label>
+            <label className="person-field">
+              <span>Origin <i aria-hidden="true">*</i></span>
+              <input
+                autoComplete="address-level2"
+                maxLength={160}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, origin: event.target.value }))}
+                placeholder="City, Earth"
+                required
+                value={personDraft.origin}
+              />
+            </label>
+            <label className="person-field">
+              Status
+              <input
+                maxLength={80}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, status: event.target.value }))}
+                value={personDraft.status}
+              />
+            </label>
+            <label className="person-field person-field-color">
+              Signal color
+              <input
+                onChange={(event) => setPersonDraft((current) => ({ ...current, accent: event.target.value }))}
+                type="color"
+                value={personDraft.accent}
+              />
+            </label>
+            <label className="person-field person-field-wide">
+              Bio
+              <textarea
+                maxLength={4000}
+                onChange={(event) => setPersonDraft((current) => ({ ...current, bio: event.target.value }))}
+                rows={3}
+                value={personDraft.bio}
+              />
+            </label>
+            {personSaveError && <p className="person-form-error" role="alert">{personSaveError}</p>}
+            <div className="person-form-actions">
+              <span>Required fields are marked with *</span>
+              <button className="btn btn-primary" disabled={isSavingPerson} type="submit">
+                {isSavingPerson ? "Saving to database…" : "Add person"}
+              </button>
+            </div>
+          </form>
         </div>
 
         <div className="subject-summary" data-reveal>
@@ -241,6 +369,7 @@ export default function IntroConsole({
                   role="button"
                   tabIndex={0}
                   className={`subject-row ${isSelected ? "is-selected" : ""}`}
+                  style={{ "--person-accent": person.accent } as CSSProperties}
                   onClick={() => onTogglePerson(person.id)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
@@ -298,7 +427,7 @@ export default function IntroConsole({
               : "Select at least one person above to start the digital twin."}
           </p>
         </div>
-        <button type="button" className="btn btn-dark" onClick={onLaunch} disabled={selectedIds.length === 0}>
+        <button type="button" className="btn btn-dark" onClick={onLaunch} disabled={selectedIds.length === 0 || isSavingPerson}>
           Launch simulation
           <ArrowRight size={17} />
         </button>

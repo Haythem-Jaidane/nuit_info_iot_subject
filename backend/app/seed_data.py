@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
-from typing import Any
 
 from .models import (
-    Location,
     Person,
     PersonPosition,
     PersonTelemetry,
@@ -96,50 +94,5 @@ TELEMETRY_SEEDS = [
     for person_id, heartbeat, status, brain_load, oxygen, signal in _telemetry_rows
 ]
 
-
-def _event(
-    event_id: str,
-    year: int,
-    date: str,
-    person_id: str,
-    title: str,
-    achievement: str,
-    summary: str,
-    impact: str,
-    location: dict[str, Any],
-    category: str,
-    tags: list[str],
-) -> TimelineEvent:
-    person = PEOPLE_BY_ID[person_id]
-    return TimelineEvent(
-        id=event_id,
-        year=year,
-        date=date,
-        person_id=person_id,
-        person_name=person.name,
-        title=title,
-        achievement=achievement,
-        summary=summary,
-        impact=impact,
-        location=Location(**location),
-        category=category,
-        tags=tags,
-        created_at=f"{date}T12:00:00+00:00",
-    )
-
-
-EVENTS = [
-    _event("evt-2006-commons", 2006, "2006-03-18", "amina-okafor", "The first open climate commons", "Amina releases the living climate atlas", "A public model joins local observations from 38 cities and makes every assumption inspectable.", "Shared evidence becomes a civic resource instead of a private forecast.", {"label": "Lagos Sensor Garden", "realm": "Earth", "body": "Earth", "coordinates": "6.52° N, 3.38° E", "map_x": 53, "map_y": 56}, "Knowledge", ["open data", "climate", "commons"]),
-    _event("evt-2010-water", 2010, "2010-09-04", "leila-ben-youssef", "Water remembers every neighborhood", "Leïla's low-cost water network goes live", "A community-built sensor mesh gives 12 million people an early warning before the next dry season.", "Infrastructure becomes legible to the people who maintain it.", {"label": "Medina Water Lab", "realm": "Earth", "body": "Earth", "coordinates": "36.81° N, 10.18° E", "map_x": 49, "map_y": 30}, "Care", ["water", "civic tech", "North Africa"]),
-    _event("evt-2014-health", 2014, "2014-05-22", "leila-ben-youssef", "A health signal without a border", "The open health grid links clinics across the Mediterranean", "Clinics share anonymous patterns in real time and spot a preventable outbreak before it spreads.", "Care travels faster than the crisis it is designed to meet.", {"label": "Mediterranean Relay", "realm": "Earth", "body": "Earth", "coordinates": "35.00° N, 18.00° E", "map_x": 51, "map_y": 32}, "Care", ["health", "public good", "Mediterranean"]),
-    _event("evt-2018-sun", 2018, "2018-11-02", "mateo-alvarez", "The desert starts sharing sunlight", "Mateo completes the Atacama light exchange", "A cooperative solar field routes surplus power to remote communities across three time zones.", "Energy abundance is measured by who can rely on it, not who owns the panels.", {"label": "Atacama Light Exchange", "realm": "Earth", "body": "Earth", "coordinates": "23.86° S, 69.13° W", "map_x": 30, "map_y": 71}, "Energy", ["solar", "cooperative", "Atacama"]),
-    _event("evt-2022-seed", 2022, "2022-07-11", "amina-okafor", "A seed that can cross the dark", "The orbital habitat seed vault opens its doors", "Amina's rotating greenhouse grows 140 food plants with no soil and publishes every result back to Earth.", "A habitat becomes a teacher before it becomes a destination.", {"label": "Aurora Station", "realm": "Orbit", "body": "Low Earth orbit", "coordinates": "51.6° N orbital plane", "map_x": 68, "map_y": 25}, "Life support", ["orbit", "food", "ecology"]),
-    _event("evt-2026-moon", 2026, "2026-02-16", "sora-kim", "A library in permanent shadow", "Sora archives humanity's first lunar commons", "A protected ice-cavern library stores languages, music, seeds, and the right for anyone to add a page.", "The first lunar landmark is a memory shared by everyone.", {"label": "Shackleton Archive", "realm": "Moon", "body": "Moon", "coordinates": "89.9° S, 0.0° E", "map_x": 77, "map_y": 38}, "Memory", ["Moon", "archive", "language"]),
-    _event("evt-2030-tide", 2030, "2030-08-27", "noor-rahman", "The tide atlas becomes a public instrument", "Noor maps the first shared climate adaptation atlas", "Every coastal school can now rehearse a local flood plan with the same open planetary model.", "Preparation becomes a form of solidarity across generations.", {"label": "Delta Listening Post", "realm": "Earth", "body": "Earth", "coordinates": "23.81° N, 90.41° E", "map_x": 73, "map_y": 48}, "Resilience", ["climate", "deltas", "education"]),
-    _event("evt-2033-lagrange", 2033, "2033-04-09", "tomas-ibarra", "A quiet bridge at L4", "Tomás opens the first interplanetary deliberation room", "People on Earth, the Moon, and the Mars fleet agree on a protocol for decisions that affect everyone.", "Distance changes the conversation, not the responsibility.", {"label": "L4 Commons", "realm": "Deep space", "body": "Sun–Earth L4", "coordinates": "1 AU, 60° ahead", "map_x": 87, "map_y": 19}, "Governance", ["Lagrange", "governance", "dialogue"]),
-    _event("evt-2036-mars", 2036, "2036-12-01", "elias-mensah", "The first garden under a red sky", "Elias grows a cooperative Mars harvest", "A living soil consortium turns Martian regolith into a stable growing medium for the first shared harvest.", "The frontier is defined by care for a living system, not conquest of a place.", {"label": "Nkrumah Habitat", "realm": "Mars", "body": "Mars", "coordinates": "4.6° N, 137.4° E", "map_x": 83, "map_y": 67}, "Life support", ["Mars", "soil", "food"]),
-    _event("evt-2038-aurora", 2038, "2038-06-18", "sora-kim", "The archive learns to listen", "The lunar library becomes a multilingual memory network", "Children on Earth can contribute oral history and hear it translated into every language in the archive.", "Preservation is no longer a vault; it is a conversation that keeps moving.", {"label": "Shackleton Archive", "realm": "Moon", "body": "Moon", "coordinates": "89.9° S, 0.0° E", "map_x": 77, "map_y": 38}, "Memory", ["Moon", "culture", "translation"]),
-    _event("evt-2042-europa", 2042, "2042-10-30", "aya-petrov", "A signal beneath the ice", "Aya detects a living chemical rhythm at Europa", "A non-invasive probe hears a repeating chemistry that could only persist in a warm, active ocean.", "Humanity chooses to listen, document, and protect before it names what it found.", {"label": "Europa Listening Arc", "realm": "Deep space", "body": "Europa", "coordinates": "5.2 AU from Sun", "map_x": 92, "map_y": 50}, "Discovery", ["Europa", "science", "non-invasive"]),
-    _event("evt-2044-repair", 2044, "2044-03-07", "mateo-alvarez", "The planetary repair treaty", "Mateo helps coordinate a global energy reset", "The light exchange evolves into a treaty that moves renewable power and repair skills to regions that need both.", "A planetary system becomes resilient when its knowledge is as distributed as its energy.", {"label": "Earth-Moon Energy Loop", "realm": "Orbit", "body": "Earth–Moon system", "coordinates": "384,400 km relay", "map_x": 61, "map_y": 78}, "Energy", ["energy", "treaty", "repair"]),
-    _event("evt-2046-bridge", 2046, "2046-09-21", "tomas-ibarra", "The universe gets a shared address book", "Tomás launches the humanity continuity protocol", "A public protocol lets every habitat record who they are, what they learned, and what they promise to protect.", "The milestone is not expansion; it is remembering that every future is connected.", {"label": "L4 Commons", "realm": "Deep space", "body": "Sun–Earth L4", "coordinates": "1 AU, 60° ahead", "map_x": 87, "map_y": 19}, "Governance", ["future", "protocol", "continuity"]),
-]
+# Compatibility fixture for tests; production runtime does not load or seed events.
+EVENTS: list[TimelineEvent] = []

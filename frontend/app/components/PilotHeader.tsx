@@ -8,6 +8,7 @@ type PilotHeaderProps = {
   selectedCount?: number;
   mode?: "intro" | "console";
   onOpenSetup?: () => void;
+  isEndingSession?: boolean;
 };
 
 const STATUS: Record<ConnectionState, string> = {
@@ -17,7 +18,7 @@ const STATUS: Record<ConnectionState, string> = {
   connecting: "Connecting",
 };
 
-export default function PilotHeader({ connection, selectedCount, mode = "intro", onOpenSetup }: PilotHeaderProps) {
+export default function PilotHeader({ connection, selectedCount, mode = "intro", onOpenSetup, isEndingSession = false }: PilotHeaderProps) {
   const [utcTime, setUtcTime] = useState("--:--:--");
 
   useEffect(() => {
@@ -50,8 +51,8 @@ export default function PilotHeader({ connection, selectedCount, mode = "intro",
           </span>
           <span className="topmeta-time">{utcTime} UTC</span>
           {mode === "console" && onOpenSetup && (
-            <button type="button" className="topmeta-action" onClick={onOpenSetup}>
-              Edit subjects{typeof selectedCount === "number" ? ` (${selectedCount})` : ""}
+            <button type="button" className="topmeta-action" onClick={onOpenSetup} disabled={isEndingSession}>
+              {isEndingSession ? "Ending session…" : `End simulation${typeof selectedCount === "number" ? ` (${selectedCount})` : ""}`}
             </button>
           )}
         </div>

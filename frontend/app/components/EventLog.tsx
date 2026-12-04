@@ -11,13 +11,13 @@ type EventLogProps = {
 
 export default function EventLog({ events, connectionIsLive, selectedEventId, onSelectEvent }: EventLogProps) {
   return (
-    <section className="panel event-panel" aria-label="Recent milestones">
+    <section className="panel event-panel" aria-label="Milestone event log">
       <div className="panel-head">
-        <h2>Recent milestones</h2>
+        <h2>Event log</h2>
         <span className="panel-note">{connectionIsLive ? "Streaming" : "Archive"}</span>
       </div>
 
-      <div className="event-list">
+      <div className="event-list" role="region" aria-label="Milestones through the current month" tabIndex={0}>
         {events.length === 0 ? (
           <p className="event-empty">No milestone has happened yet at this simulation month. Keep the timeline running.</p>
         ) : (

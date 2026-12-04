@@ -1,0 +1,23 @@
+{
+  "year": $year,
+  "reference_records_from_events_md": $reference_records,
+  "task": $task,
+  "required_json": {
+    "record_id": "existing reference record id for historical years, otherwise null",
+    "title": "short event title",
+    "achievement": "one-line event log text",
+    "summary": "two concise sentences",
+    "impact": "one concise sentence",
+    "date": "YYYY-MM-DD",
+    "location": {
+      "label": "place name",
+      "realm": "Earth | Orbit | Moon | Mars | Deep space",
+      "body": "Earth, Moon, Mars, or named celestial body",
+      "coordinates": "source-supported or descriptive coordinates",
+      "map_x": "number from 0 to 100",
+      "map_y": "number from 0 to 100"
+    },
+    "category": "short category",
+    "tags": ["short tag"]
+  }
+}

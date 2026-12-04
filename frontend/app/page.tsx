@@ -7,6 +7,7 @@ import MapConsole from "./components/MapConsole";
 import PersonChatPanel from "./components/PersonChatPanel";
 import PilotFooter from "./components/PilotFooter";
 import PilotHeader from "./components/PilotHeader";
+import RealmRibbon from "./components/RealmRibbon";
 import TimelinePanel from "./components/TimelinePanel";
 import TelemetryRail from "./components/TelemetryRail";
 import { demoPeople } from "./data/demo-data";
@@ -15,10 +16,27 @@ import { usePilotData } from "./hooks/use-pilot-data";
 import { useReveal } from "./hooks/use-reveal";
 import { eventMonthIndex, timelineYearMonth } from "./lib/pilot-utils";
 import { useTimelinePlayback } from "./hooks/use-timeline-playback";
-import type { TimelineEvent } from "./types";
+import type { PersonCreatePayload, TimelineEvent } from "./types";
+
+function createSimulationSessionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `sim-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function Home() {
-  const { people, events, positions, telemetry, connection, generateYearEvent } = usePilotData();
+  const {
+    people,
+    events,
+    positions,
+    telemetry,
+    connection,
+    sessionPersonIds,
+    createPerson,
+    cleanupSessionPeople,
+    generateYearEvent,
+  } = usePilotData();
   const {
     messagesByPerson,
     pendingByPerson,
@@ -34,8 +52,12 @@ export default function Home() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [followPerson, setFollowPerson] = useState(true);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isEndingSession, setIsEndingSession] = useState(false);
+  const [sessionEndError, setSessionEndError] = useState<string | null>(null);
+  const [simulationSessionId, setSimulationSessionId] = useState<string | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const generatedYearsRef = useRef(new Set<number>());
+  const endingSessionRef = useRef(false);
 
   useReveal(hasLaunched);
 
@@ -74,17 +96,25 @@ export default function Home() {
     });
   }, [connection, generateYearEvent, hasLaunched, simYear]);
 
-  const recentEvents = useMemo(
+  const visibleEvents = useMemo(
     () => [...filteredEvents]
       .filter((event) => eventMonthIndex(event) <= monthIndex)
-      .sort((a, b) => eventMonthIndex(b) - eventMonthIndex(a))
-      .slice(0, 9),
+      .sort((a, b) => eventMonthIndex(b) - eventMonthIndex(a)),
     [filteredEvents, monthIndex],
   );
 
   const selectPerson = (personId: string) => {
     setSelectedPersonId(personId);
     setFollowPerson(true);
+  };
+
+  const addPersonToSession = async (payload: PersonCreatePayload) => {
+    const person = await createPerson(payload);
+    setSimulatedPersonIds((current) => current.includes(person.id) ? current : [...current, person.id]);
+    setSelectedPersonId(person.id);
+    setFollowPerson(true);
+    setSessionEndError(null);
+    return person;
   };
 
   const selectEvent = (event: TimelineEvent) => {
@@ -94,8 +124,19 @@ export default function Home() {
   };
 
   const launchAtEvent = (event: TimelineEvent) => {
+    let participants = simulatedPersonIds;
+    if (participants.length === 0) {
+      const eventPerson = people.find((person) => person.id === event.person_id) ?? people[0];
+      participants = eventPerson ? [eventPerson.id] : [];
+      if (participants.length > 0) {
+        setSimulatedPersonIds(participants);
+        setSelectedPersonId(participants[0]);
+      }
+    }
     selectEvent(event);
     setIsPlaying(false);
+    participants.forEach(clearChat);
+    setSimulationSessionId(participants.length > 0 ? createSimulationSessionId() : null);
     setHasLaunched(true);
   };
 
@@ -114,13 +155,41 @@ export default function Home() {
     if (!simulatedSet.has(selectedPersonId)) {
       setSelectedPersonId(simulatedPersonIds[0]);
     }
+    simulatedPersonIds.forEach(clearChat);
+    setSimulationSessionId(createSimulationSessionId());
     setHasLaunched(true);
     setIsPlaying(true);
   };
 
-  const returnToSetup = () => {
+  const returnToSetup = async () => {
+    if (endingSessionRef.current) return;
+    endingSessionRef.current = true;
+    setIsEndingSession(true);
     setIsPlaying(false);
-    setHasLaunched(false);
+    setSessionEndError(null);
+    const endedPersonIds = new Set(sessionPersonIds);
+    try {
+      const failedIds = new Set(await cleanupSessionPeople());
+      const deletedIds = sessionPersonIds.filter((personId) => !failedIds.has(personId));
+      setSimulatedPersonIds((current) => current.filter((personId) => (
+        !endedPersonIds.has(personId) || failedIds.has(personId)
+      )));
+      setSelectedPersonId((current) => deletedIds.includes(current) ? (demoPeople[0]?.id ?? "") : current);
+      if (failedIds.size > 0) {
+        setSessionEndError(`Could not remove ${failedIds.size} session ${failedIds.size === 1 ? "person" : "people"}. Try ending the session again.`);
+        return;
+      }
+      simulatedPersonIds.forEach(clearChat);
+      setSelectedEventId(null);
+      setSimulationSessionId(null);
+      setHasLaunched(false);
+      scrubToMonth(0);
+    } catch (error) {
+      setSessionEndError(error instanceof Error ? error.message : "Could not end this simulation session.");
+    } finally {
+      endingSessionRef.current = false;
+      setIsEndingSession(false);
+    }
   };
 
   const openPersonChat = (personId?: string) => {
@@ -136,6 +205,7 @@ export default function Home() {
         mode={hasLaunched ? "console" : "intro"}
         selectedCount={hasLaunched ? simulatedPersonIds.length : undefined}
         onOpenSetup={hasLaunched ? returnToSetup : undefined}
+        isEndingSession={isEndingSession}
       />
 
       {!hasLaunched ? (
@@ -148,11 +218,19 @@ export default function Home() {
           onTogglePerson={toggleSimulatedPerson}
           onSelectGroup={setSimulatedPersonIds}
           onChatWithPerson={(personId) => openPersonChat(personId)}
+          onCreatePerson={addPersonToSession}
           onLaunch={launchSimulation}
           onLaunchAtEvent={launchAtEvent}
         />
       ) : (
         <div className="shell console">
+          {sessionEndError && <p className="session-end-error" role="alert">{sessionEndError}</p>}
+          {simulationSessionId && (
+            <aside className="impostor-briefing" aria-label="Crew investigation">
+              <strong>One crew member is hiding something.</strong>
+              <span>Interview the subjects and compare their accounts to identify who does not belong.</span>
+            </aside>
+          )}
           <TimelinePanel
             events={filteredEvents}
             monthIndex={monthIndex}
@@ -163,9 +241,10 @@ export default function Home() {
             onTogglePlayback={togglePlayback}
             onSelectEvent={selectEvent}
           />
+          <RealmRibbon />
           <div className="console-grid">
             <EventLog
-              events={recentEvents}
+              events={visibleEvents}
               connectionIsLive={connection === "live"}
               selectedEventId={selectedEventId}
               onSelectEvent={selectEvent}
@@ -194,7 +273,7 @@ export default function Home() {
         simMonth={simMonth}
         connection={connection}
         isOpen={isChatOpen}
-        showLauncher={hasLaunched}
+        showLauncher={false}
         messagesByPerson={messagesByPerson}
         pendingByPerson={pendingByPerson}
         errorByPerson={errorByPerson}
@@ -208,7 +287,14 @@ export default function Home() {
         }}
         onClose={() => setIsChatOpen(false)}
         onSelectPerson={selectPerson}
-        onSendMessage={sendMessage}
+        onSendMessage={(personId, message, simDate) => sendMessage(
+          personId,
+          message,
+          simDate,
+          simulationSessionId
+            ? { sessionId: simulationSessionId, personIds: simulatedPersonIds }
+            : undefined,
+        )}
         onClearChat={clearChat}
         inputRef={chatInputRef}
       />

@@ -1,0 +1,1 @@
+Current simulation date: {sim_date}. Events on or before {sim_date} have already occurred in the active simulation; events after {sim_date} are future milestones in the ledger and should be treated as upcoming unless the user asks about the future.

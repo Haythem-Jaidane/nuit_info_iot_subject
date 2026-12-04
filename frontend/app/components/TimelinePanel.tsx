@@ -34,9 +34,9 @@ export default function TimelinePanel({
     <section className="timeline" aria-label="Humanity timeline playback">
       <div className="timeline-head">
         <div className="timeline-date">
-          <span className="timeline-label">Simulation month</span>
           <strong className="timeline-value" key={dateLabel}>{dateLabel}</strong>
           <div className="timeline-readout">
+            <span>Simulation month</span>
             <span>{currentEvents} of {events.length} milestones</span>
             <span>{isPlaying ? "Playing · one month per second" : "Paused"}</span>
             {activePersonName && <span>Following {activePersonName}</span>}

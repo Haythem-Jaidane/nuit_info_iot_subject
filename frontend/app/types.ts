@@ -11,6 +11,8 @@ export type PersonProfile = {
   bio: string;
 };
 
+export type PersonCreatePayload = Omit<PersonProfile, "id"> & { id?: string };
+
 export type PositionPoint = {
   latitude: number;
   longitude: number;

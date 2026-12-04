@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: universe-twin-config
+data:
+  MQTT_HOST: mqtt
+  MQTT_PORT: "1883"
+  MQTT_TOPIC: universe/timeline
+  POSITION_TOPIC: universe/positions
+  TELEMETRY_TOPIC: universe/telemetry
+  CORS_ORIGINS: http://universe-twin.local,https://universe-twin.local,http://localhost:3000
+  LITELLM_MODEL: gemini/gemini-3.8-flash
+  LITELLM_FALLBACK_MODELS: anthropic/claude-haiku-latest
+  LITELLM_API_BASE: ""
+  EVENT_FEED_URLS: ""
+  EVENT_FEED_TIMEOUT_SECONDS: "8"
+  BACKEND_API_URL: http://backend:8000
+  MCP_HOST: 0.0.0.0
+  MCP_PORT: "8001"
+  MCP_ALLOWED_HOSTS: localhost:8001,127.0.0.1:8001,mcp:8001,mcp.universe-twin.svc:8001,mcp.universe-twin.svc.cluster.local:8001
+  MCP_ALLOWED_ORIGINS: http://localhost:8001,http://127.0.0.1:8001
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mosquitto-config
+data:
+  mosquitto.conf: |
+    per_listener_settings false
+
+    listener 1883
+    protocol mqtt
+    allow_anonymous true
+
+    listener 9001
+    protocol websockets
+    allow_anonymous true
+
+    persistence true
+    persistence_location /mosquitto/data/
+    log_dest stdout

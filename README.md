@@ -2,7 +2,7 @@
 
 A fictional observatory for tracking people and humanity's achievements from 2006 to 2046 across Earth, orbit, the Moon, Mars, and deep space.
 
-The timeline is intentionally fictional. It is seeded in the FastAPI service and can receive additional events through the API or the MQTT topic `universe/timeline`.
+The timeline is intentionally fictional and starts without fixed event records. Events can be generated during a simulation or added through the API or the MQTT topic `universe/timeline`.
 
 ## Start the full stack
 
@@ -16,7 +16,11 @@ Then open:
 - API docs: http://localhost:8000/docs
 - MQTT: `localhost:1883` (WebSocket listener on `localhost:9001`)
 
-The frontend is a pilot-style console: OpenStreetMap tracking, a 2006–2046 timeline, event logs, heartbeat, brain status, and EGG traces. Timeline playback advances one month per second. Initial history is loaded from the backend, and new MQTT timeline events are forwarded by FastAPI over `/ws/stream`; selecting a timeline event tracks its person on the map and telemetry rail. The backend publishes events to `universe/timeline`, positions to `universe/positions`, and biometric telemetry to `universe/telemetry`; position updates run every four seconds and telemetry updates every second. Off-world positions use fictional Earth relay coordinates so they can still be followed on an Earth map.
+## Kubernetes deployment
+
+Kustomize manifests and deployment instructions are in [infra/k8s/README.md](./infra/k8s/README.md).
+
+The frontend is a pilot-style console: OpenStreetMap tracking, a 2006–2046 timeline, event logs, heartbeat, brain status, and EGG traces. Timeline playback advances one month per second. The event log starts empty; generated and MQTT timeline events are forwarded by FastAPI over `/ws/stream`. Selecting a timeline event tracks its person on the map and telemetry rail. The backend publishes events to `universe/timeline`, positions to `universe/positions`, and biometric telemetry to `universe/telemetry`; position updates run every four seconds and telemetry updates every second. Off-world positions use fictional Earth relay coordinates so they can still be followed on an Earth map.
 
 ## API surface
 
