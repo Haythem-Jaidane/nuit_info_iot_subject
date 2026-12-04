@@ -5,24 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
 
 jobs:
-  docker-compose-build:
-    name: Docker Compose build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Build all Compose services
-        run: docker compose build
-
   deploy:
     name: Build on server
     runs-on: ubuntu-latest
-    needs: docker-compose-build
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
     steps:
       - name: Check out repository
@@ -68,6 +55,20 @@ jobs:
           umask 077
           printf '%s' "$BACKEND_ENV_FILE" > backend/.env
 
+      - name: Copy checkout and environment file to server
+        env:
+          SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
+        run: |
+          set -eu
+          : "${SERVER_DEPLOY_PATH:?Set the SERVER_DEPLOY_PATH repository secret}"
+          if [[ ! "$SERVER_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "SERVER_DEPLOY_PATH must be an absolute path using only letters, numbers, dots, underscores, hyphens, and slashes." >&2
+            exit 1
+          fi
+
+          ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
+          rsync -az --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
+          scp backend/.env "deploy-server:${SERVER_DEPLOY_PATH}/backend/.env"
 
       - name: Build Docker Compose services on server
         env:
