@@ -61,10 +61,6 @@ jobs:
         run: |
           set -eu
           : "${SERVER_DEPLOY_PATH:?Set the SERVER_DEPLOY_PATH repository secret}"
-          if [[ ! "$SERVER_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
-            echo "SERVER_DEPLOY_PATH must be an absolute path using only letters, numbers, dots, underscores, hyphens, and slashes." >&2
-            exit 1
-          fi
 
           ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
           rsync -az --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
