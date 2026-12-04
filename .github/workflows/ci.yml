@@ -9,16 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  docker-compose-build:
-    name: Docker Compose build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Build all Compose services
-        run: docker compose build
-
   deploy:
     name: Build on server
     runs-on: ubuntu-latest
