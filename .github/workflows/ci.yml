@@ -14,31 +14,30 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Install sshpass
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes sshpass
+
       - name: Configure SSH access
         env:
-          SERVER_HOST: 51.79.172.179
-          SERVER_USER: ubuntu
-          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
         run: |
           set -eu
-          : "${SERVER_SSH_KEY:?Set the SERVER_SSH_KEY repository secret}"
+          : "${SERVER_PASSWORD:?Set the SERVER_PASSWORD repository secret}"
           : "${SERVER_KNOWN_HOSTS:?Set the SERVER_KNOWN_HOSTS repository secret}"
 
           install -m 700 -d ~/.ssh
-          key_content=${SERVER_SSH_KEY//$'\r'/}
-          key_content=${key_content//\\n/$'\n'}
-          printf '%s\n' "$key_content" > ~/.ssh/deploy_key
           printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
-          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub
-          ssh-keygen -lf ~/.ssh/deploy_key.pub
+          chmod 600 ~/.ssh/known_hosts
           {
             printf 'Host deploy-server\n'
-            printf '  HostName %s\n' "$SERVER_HOST"
-            printf '  User %s\n' "$SERVER_USER"
-            printf '  IdentityFile %s/.ssh/deploy_key\n' "$HOME"
-            printf '  IdentitiesOnly yes\n'
+            printf '  HostName 51.79.172.179\n'
+            printf '  User ubuntu\n'
+            printf '  PubkeyAuthentication no\n'
+            printf '  PasswordAuthentication yes\n'
+            printf '  PreferredAuthentications password\n'
             printf '  StrictHostKeyChecking yes\n'
             printf '  UserKnownHostsFile %s/.ssh/known_hosts\n' "$HOME"
           } > ~/.ssh/config
@@ -56,19 +55,27 @@ jobs:
       - name: Copy checkout and environment file to server
         env:
           SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
         run: |
           set -eu
           : "${SERVER_DEPLOY_PATH:?Set the SERVER_DEPLOY_PATH repository secret}"
+          : "${SERVER_PASSWORD:?Set the SERVER_PASSWORD repository secret}"
           if [[ ! "$SERVER_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
             echo "SERVER_DEPLOY_PATH must be an absolute path using only letters, numbers, dots, underscores, hyphens, and slashes." >&2
             exit 1
           fi
 
-          ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
-          rsync -az --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
-          scp backend/.env "deploy-server:${SERVER_DEPLOY_PATH}/backend/.env"
+          export SSHPASS="$SERVER_PASSWORD"
+          sshpass -e ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
+          rsync -az -e 'sshpass -e ssh' --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
+          sshpass -e scp backend/.env "deploy-server:${SERVER_DEPLOY_PATH}/backend/.env"
 
       - name: Build Docker Compose services on server
         env:
           SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
-        run: ssh deploy-server "cd '$SERVER_DEPLOY_PATH' && docker compose build"
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          set -eu
+          : "${SERVER_PASSWORD:?Set the SERVER_PASSWORD repository secret}"
+          export SSHPASS="$SERVER_PASSWORD"
+          sshpass -e ssh deploy-server "cd '$SERVER_DEPLOY_PATH' && docker compose build"
