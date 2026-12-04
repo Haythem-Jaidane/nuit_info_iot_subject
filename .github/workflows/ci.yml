@@ -60,4 +60,4 @@ jobs:
       - name: Build Docker Compose services on server
         env:
           SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
-        run: ssh deploy-server "cd '$SERVER_DEPLOY_PATH' && docker compose build"
+        run: docker compose build
