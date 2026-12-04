@@ -7,6 +7,8 @@ The timeline is intentionally fictional and starts without fixed event records. 
 ## Start the full stack
 
 ```bash
+cp -n .env.example .env
+cp -n backend/.env.example backend/.env
 docker compose up --build
 ```
 
@@ -14,9 +16,9 @@ Then open:
 
 - Frontend: http://localhost:3000
 - API docs: http://localhost:8000/docs
-- MQTT: `localhost:1883` (WebSocket listener on `localhost:9001`)
+- MQTT: `broker.hivemq.com:8883` (TLS); WebSocket clients can use `broker.hivemq.com:8884` (TLS)
 
-For a server deployment, copy [.env.example](./.env.example) to `.env` and set the public frontend, backend, WebSocket, and MQTT URLs. The Docker Compose network uses `http://backend:8000` and `mqtt://mqtt:1883` internally; browser clients use the public URLs. The backend stores database records in SQLite on a persistent volume, so no PostgreSQL service is needed.
+For a server deployment, set the public frontend, backend, WebSocket, MQTT, and MCP URLs in [.env.example](./.env.example), then copy it to `.env`. Set provider credentials in `backend/.env`. The backend connects to HiveMQ over TLS and stores database records in SQLite on a persistent volume, so no PostgreSQL or local MQTT service is needed.
 
 ## Kubernetes deployment
 

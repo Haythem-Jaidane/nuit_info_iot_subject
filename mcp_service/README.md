@@ -1,12 +1,12 @@
 # Universe Digital Twin MCP server
 
-The MCP server exposes the twin backend to MCP-compatible clients over Streamable HTTP:
+The MCP server exposes the twin backend to MCP-compatible clients over Streamable HTTP. Its public endpoint defaults to:
 
 ```text
-http://localhost:8001/mcp
+http://51.79.172.179:8001/mcp
 ```
 
-Start it with the rest of the stack using `docker compose up --build`. The host port is bound to loopback by default. Containers on the Compose network can use `http://mcp:8001/mcp`.
+Set `MCP_URL`, `MCP_ALLOWED_HOSTS`, and `MCP_ALLOWED_ORIGINS` in the project `.env` when using a domain or HTTPS. The MCP service calls the backend through the public `BACKEND_URL`.
 
 Tools:
 

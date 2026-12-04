@@ -12,7 +12,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 MIN_YEAR = 2006
 MAX_YEAR = 2046
-BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://backend:8000").rstrip("/")
+BACKEND_API_URL = os.getenv(
+    "BACKEND_API_URL", "https://nuit-info-iot-subject.onrender.com"
+).rstrip("/")
 
 
 def _request_backend(path: str, *, method: str = "GET", timeout: float = 45) -> Any:
@@ -129,7 +131,7 @@ if __name__ == "__main__":
         value.strip()
         for value in os.getenv(
             "MCP_ALLOWED_HOSTS",
-            "localhost:8001,127.0.0.1:8001,[::1]:8001,mcp:8001,universe-twin-mcp:8001",
+            "localhost:8001,127.0.0.1:8001,[::1]:8001",
         ).split(",")
         if value.strip()
     ]

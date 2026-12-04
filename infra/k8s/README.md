@@ -1,6 +1,6 @@
 # Kubernetes deployment
 
-The manifests deploy the Next.js frontend, FastAPI backend, MCP server, and Mosquitto into the `universe-twin` namespace. The backend stores people and chat/session records in SQLite on a persistent volume; Mosquitto also uses persistent storage. The backend remains a single replica because events, telemetry, positions, and WebSocket clients are held in process memory.
+The manifests deploy the Next.js frontend, FastAPI backend, and MCP server into the `universe-twin` namespace. The backend connects to HiveMQ over TLS and stores people and chat/session records in SQLite on a persistent volume. The backend remains a single replica because events, telemetry, positions, and WebSocket clients are held in process memory.
 
 ## Build images
 
@@ -48,7 +48,7 @@ kubectl apply -k infra/k8s
 kubectl -n universe-twin get pods,services,pvc,ingress
 ```
 
-The cluster needs a default StorageClass for the backend and Mosquitto persistent volume claims and an NGINX Ingress Controller. Point `universe-twin.local` to the ingress address (for a local cluster, add the address to `/etc/hosts`). To skip Ingress, run each port-forward command in a separate terminal:
+The cluster needs a default StorageClass for the backend persistent volume claim and an NGINX Ingress Controller. Point `universe-twin.local` to the ingress address (for a local cluster, add the address to `/etc/hosts`). To skip Ingress, run each port-forward command in a separate terminal:
 
 ```bash
 kubectl -n universe-twin port-forward service/frontend 3000:3000
@@ -60,6 +60,6 @@ With Ingress configured, open `http://universe-twin.local`; the API docs are at 
 
 ## Storage and operations
 
-SQLite and Mosquitto each use a 1 GiB persistent volume claim. Claim deletion can delete stored data depending on the cluster's reclaim policy, so take backups before removing persistent volumes. To reach MQTT from outside the cluster, forward the MQTT service ports with `kubectl -n universe-twin port-forward service/mqtt 1883:1883 9001:9001`.
+SQLite uses a 1 GiB persistent volume claim. Claim deletion can delete stored data depending on the cluster's reclaim policy, so take backups before removing persistent volumes. HiveMQ is configured through `MQTT_URL` in `configmap.yaml`.
 
 To use another hostname or TLS, update the host in `ingress.yaml` and the matching `CORS_ORIGINS` values in `configmap.yaml`. The application API and WebSocket use the ingress host automatically.

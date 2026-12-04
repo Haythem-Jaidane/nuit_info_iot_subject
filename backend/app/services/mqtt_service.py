@@ -24,16 +24,13 @@ class MqttService:
         telemetry: TelemetryService,
         connections: ConnectionManager,
     ) -> None:
-        mqtt_url = os.getenv("MQTT_URL")
-        if mqtt_url:
-            parsed_url = urlsplit(mqtt_url)
-            if parsed_url.scheme != "mqtt" or not parsed_url.hostname:
-                raise ValueError("MQTT_URL must be an mqtt:// URL with a hostname")
-            self.host = parsed_url.hostname
-            self.port = parsed_url.port or 1883
-        else:
-            self.host = os.getenv("MQTT_HOST", "localhost")
-            self.port = int(os.getenv("MQTT_PORT", "1883"))
+        mqtt_url = os.getenv("MQTT_URL") or "mqtts://broker.hivemq.com:8883"
+        parsed_url = urlsplit(mqtt_url)
+        if parsed_url.scheme not in {"mqtt", "mqtts"} or not parsed_url.hostname:
+            raise ValueError("MQTT_URL must be an mqtt:// or mqtts:// URL with a hostname")
+        self.host = parsed_url.hostname
+        self.port = parsed_url.port or (8883 if parsed_url.scheme == "mqtts" else 1883)
+        self.use_tls = parsed_url.scheme == "mqtts"
         self.event_topic = os.getenv("MQTT_TOPIC", "universe/timeline")
         self.position_topic = os.getenv("POSITION_TOPIC", "universe/positions")
         self.telemetry_topic = os.getenv("TELEMETRY_TOPIC", "universe/telemetry")
@@ -47,6 +44,8 @@ class MqttService:
             mqtt.CallbackAPIVersion.VERSION2,
             client_id=f"universe-twin-{uuid4().hex[:8]}",
         )
+        if self.use_tls:
+            self.client.tls_set()
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message
 
