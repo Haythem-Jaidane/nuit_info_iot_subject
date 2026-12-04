@@ -18,3 +18,69 @@ jobs:
 
       - name: Build all Compose services
         run: docker compose build
+
+  deploy:
+    name: Build on server
+    runs-on: ubuntu-latest
+    needs: docker-compose-build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH access
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          : "${SERVER_HOST:?Set the SERVER_HOST repository secret}"
+          : "${SERVER_USER:?Set the SERVER_USER repository secret}"
+          : "${SERVER_SSH_KEY:?Set the SERVER_SSH_KEY repository secret}"
+          : "${SERVER_KNOWN_HOSTS:?Set the SERVER_KNOWN_HOSTS repository secret}"
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          {
+            printf 'Host deploy-server\n'
+            printf '  HostName %s\n' "$SERVER_HOST"
+            printf '  User %s\n' "$SERVER_USER"
+            printf '  IdentityFile %s/.ssh/deploy_key\n' "$HOME"
+            printf '  IdentitiesOnly yes\n'
+            printf '  StrictHostKeyChecking yes\n'
+            printf '  UserKnownHostsFile %s/.ssh/known_hosts\n' "$HOME"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Create backend environment file
+        env:
+          BACKEND_ENV_FILE: ${{ secrets.BACKEND_ENV_FILE }}
+        run: |
+          set -eu
+          : "${BACKEND_ENV_FILE:?Set the BACKEND_ENV_FILE repository secret}"
+          umask 077
+          printf '%s' "$BACKEND_ENV_FILE" > backend/.env
+
+      - name: Copy checkout and environment file to server
+        env:
+          SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
+        run: |
+          set -eu
+          : "${SERVER_DEPLOY_PATH:?Set the SERVER_DEPLOY_PATH repository secret}"
+          if [[ ! "$SERVER_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "SERVER_DEPLOY_PATH must be an absolute path using only letters, numbers, dots, underscores, hyphens, and slashes." >&2
+            exit 1
+          fi
+
+          ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
+          rsync -az --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
+          scp backend/.env "deploy-server:${SERVER_DEPLOY_PATH}/backend/.env"
+
+      - name: Build Docker Compose services on server
+        env:
+          SERVER_DEPLOY_PATH: ${{ secrets.SERVER_DEPLOY_PATH }}
+        run: ssh deploy-server "cd '$SERVER_DEPLOY_PATH' && docker compose build"
