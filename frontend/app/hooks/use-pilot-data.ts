@@ -1,3 +1,4 @@
+import type { MqttClient } from "mqtt";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { demoPeople, demoPositions, demoTelemetry } from "../data/demo-data";
 import { mergeEvents, mergePositions, mergeTelemetry } from "../lib/pilot-utils";
@@ -9,6 +10,14 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? (
   process.env.NODE_ENV === "development" ? "ws://localhost:8000" : ""
 );
+// Public MQTT broker reached over secure WebSockets. Browsers on HTTPS pages
+// must use wss://, so the TLS WebSocket port (8884) is the default.
+const MQTT_BROKER_URL = process.env.NEXT_PUBLIC_MQTT_URL ?? "wss://broker.hivemq.com:8884/mqtt";
+const MQTT_TOPICS = {
+  timeline: process.env.NEXT_PUBLIC_MQTT_TOPIC ?? "universe/timeline",
+  positions: process.env.NEXT_PUBLIC_POSITION_TOPIC ?? "universe/positions",
+  telemetry: process.env.NEXT_PUBLIC_TELEMETRY_TOPIC ?? "universe/telemetry",
+};
 const SESSION_PEOPLE_STORAGE_KEY = "universe-twin.session-people";
 
 function readSessionPersonIds(): string[] {
@@ -171,7 +180,7 @@ export function usePilotData() {
           setConnection("live");
         }
       } catch {
-        if (mounted) setConnection("demo");
+        if (mounted) setConnection((state) => state === "live" ? state : "demo");
       }
     };
 
@@ -192,6 +201,80 @@ export function usePilotData() {
   }, []);
 
   useEffect(() => {
+    const handleStreamMessage = (payload: StreamMessage) => {
+      switch (payload.type) {
+        case "snapshot":
+          if (payload.events) setEvents((current) => mergeEvents(current, payload.events ?? []));
+          if (payload.positions) setPositions((current) => mergePositions(current, payload.positions ?? []));
+          if (payload.telemetry) setTelemetry((current) => mergeTelemetry(current, payload.telemetry ?? []));
+          break;
+        case "timeline_event":
+          setEvents((current) => mergeEvents(current, [payload.event]));
+          break;
+        case "person_position":
+          setPositions((current) => mergePositions(current, [payload.position]));
+          break;
+        case "person_telemetry":
+          setTelemetry((current) => mergeTelemetry(current, [payload.telemetry]));
+          break;
+      }
+    };
+
+    // Without a dedicated backend WebSocket (e.g. on Netlify, where only the
+    // frontend is hosted), subscribe to the MQTT broker directly from the browser.
+    if (!WS_URL) {
+      let disposed = false;
+      let client: MqttClient | null = null;
+
+      void import("mqtt").then(({ default: mqtt }) => {
+        if (disposed) return;
+        client = mqtt.connect(MQTT_BROKER_URL, {
+          clientId: `universe-twin-web-${Math.random().toString(16).slice(2, 10)}`,
+          clean: true,
+          reconnectPeriod: 5000,
+          connectTimeout: 10000,
+        });
+        client.on("connect", () => {
+          client?.subscribe(Object.values(MQTT_TOPICS), { qos: 1 });
+          if (!disposed) setConnection("live");
+        });
+        client.on("offline", () => {
+          if (!disposed) setConnection((state) => state === "live" ? "offline" : state);
+        });
+        client.on("error", () => {
+          // mqtt.js reconnects automatically; keep the last known console state.
+        });
+        client.on("message", (topic, buffer) => {
+          try {
+            const data: unknown = JSON.parse(buffer.toString());
+            if (!data || typeof data !== "object") return;
+            const record = data as Record<string, unknown>;
+            // The public broker accepts messages from anyone, so only accept
+            // payloads with the fields the console relies on.
+            if (topic === MQTT_TOPICS.telemetry || topic === MQTT_TOPICS.positions) {
+              if (typeof record.person_id !== "string") return;
+            } else if (typeof record.id !== "string" || typeof record.year !== "number" || typeof record.date !== "string") {
+              return;
+            }
+            if (topic === MQTT_TOPICS.telemetry) {
+              handleStreamMessage({ type: "person_telemetry", telemetry: data as PersonTelemetry });
+            } else if (topic === MQTT_TOPICS.positions) {
+              handleStreamMessage({ type: "person_position", position: data as LivePosition });
+            } else if (topic === MQTT_TOPICS.timeline) {
+              handleStreamMessage({ type: "timeline_event", event: data as TimelineEvent });
+            }
+          } catch {
+            // Ignore malformed broker payloads.
+          }
+        });
+      });
+
+      return () => {
+        disposed = true;
+        client?.end(true);
+      };
+    }
+
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
@@ -200,8 +283,7 @@ export function usePilotData() {
       if (disposed) return;
 
       try {
-        const socketBase = WS_URL || `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
-        socket = new WebSocket(`${socketBase}/ws/stream`);
+        socket = new WebSocket(`${WS_URL}/ws/stream`);
         socket.onopen = () => { if (!disposed) setConnection("live"); };
         socket.onmessage = (message) => {
           try {
@@ -220,25 +302,6 @@ export function usePilotData() {
         };
       } catch {
         reconnectTimer = setTimeout(connect, 5000);
-      }
-    };
-
-    const handleStreamMessage = (payload: StreamMessage) => {
-      switch (payload.type) {
-        case "snapshot":
-          if (payload.events) setEvents((current) => mergeEvents(current, payload.events ?? []));
-          if (payload.positions) setPositions((current) => mergePositions(current, payload.positions ?? []));
-          if (payload.telemetry) setTelemetry((current) => mergeTelemetry(current, payload.telemetry ?? []));
-          break;
-        case "timeline_event":
-          setEvents((current) => mergeEvents(current, [payload.event]));
-          break;
-        case "person_position":
-          setPositions((current) => mergePositions(current, [payload.position]));
-          break;
-        case "person_telemetry":
-          setTelemetry((current) => mergeTelemetry(current, [payload.telemetry]));
-          break;
       }
     };
 
