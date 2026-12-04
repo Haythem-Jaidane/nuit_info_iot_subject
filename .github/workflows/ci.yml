@@ -42,9 +42,12 @@ jobs:
           : "${SERVER_KNOWN_HOSTS:?Set the SERVER_KNOWN_HOSTS repository secret}"
 
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          key_content=${SERVER_SSH_KEY//$'\r'/}
+          key_content=${key_content//\\n/$'\n'}
+          printf '%s\n' "$key_content" > ~/.ssh/deploy_key
           printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null
           {
             printf 'Host deploy-server\n'
             printf '  HostName %s\n' "$SERVER_HOST"
