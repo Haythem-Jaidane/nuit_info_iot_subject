@@ -16,14 +16,12 @@ jobs:
 
       - name: Configure SSH access
         env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_HOST: 51.79.172.179
+          SERVER_USER: ubuntu
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
           SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
         run: |
           set -eu
-          : "${SERVER_HOST:?Set the SERVER_HOST repository secret}"
-          : "${SERVER_USER:?Set the SERVER_USER repository secret}"
           : "${SERVER_SSH_KEY:?Set the SERVER_SSH_KEY repository secret}"
           : "${SERVER_KNOWN_HOSTS:?Set the SERVER_KNOWN_HOSTS repository secret}"
 
@@ -33,7 +31,8 @@ jobs:
           printf '%s\n' "$key_content" > ~/.ssh/deploy_key
           printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
-          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub
+          ssh-keygen -lf ~/.ssh/deploy_key.pub
           {
             printf 'Host deploy-server\n'
             printf '  HostName %s\n' "$SERVER_HOST"
