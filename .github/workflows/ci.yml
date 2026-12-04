@@ -68,7 +68,6 @@ jobs:
           fi
 
           export SSHPASS="$SERVER_PASSWORD"
-          sshpass -e ssh deploy-server "mkdir -p '$SERVER_DEPLOY_PATH'"
           rsync -az -e 'sshpass -e ssh' --exclude='.git/' --exclude='backend/.env' ./ "deploy-server:${SERVER_DEPLOY_PATH}/"
           sshpass -e scp backend/.env "deploy-server:${SERVER_DEPLOY_PATH}/backend/.env"
 
