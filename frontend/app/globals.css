@@ -1038,20 +1038,102 @@ p {
   color: var(--danger);
 }
 
-.impostor-briefing {
+.impostor-modal {
+  width: min(560px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+}
+
+.impostor-modal::backdrop {
+  background: rgba(4, 5, 4, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.impostor-modal-content {
+  padding: clamp(1.5rem, 5vw, 3rem);
+}
+
+.impostor-modal-kicker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.75rem;
-  margin-top: 1.25rem;
-  padding: 0.85rem 1rem;
-  border-left: 2px solid var(--danger);
-  background: var(--surface-2);
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 2rem;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.impostor-modal-kicker > span:not(.impostor-modal-signal) {
+  color: var(--muted);
+}
+
+.impostor-modal-signal {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 18px rgba(255, 122, 92, 0.7);
+}
+
+.impostor-modal h2 {
+  max-width: 12ch;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  line-height: 1.02;
+}
+
+.impostor-modal-lead {
+  margin-top: 1.1rem;
+  color: var(--ink-2);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.impostor-modal-objective {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1.8rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.impostor-modal-objective > span {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.impostor-modal-objective p {
   color: var(--ink-2);
   font-size: 15px;
 }
 
-.impostor-briefing strong {
-  color: var(--ink);
+.impostor-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 520px) {
+  .impostor-modal-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .impostor-modal-actions .btn {
+    width: 100%;
+  }
 }
 
 .timeline {

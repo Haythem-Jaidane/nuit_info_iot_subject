@@ -55,11 +55,21 @@ export default function Home() {
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [sessionEndError, setSessionEndError] = useState<string | null>(null);
   const [simulationSessionId, setSimulationSessionId] = useState<string | null>(null);
+  const [isBriefingOpen, setIsBriefingOpen] = useState(false);
+  const [briefingEvent, setBriefingEvent] = useState<TimelineEvent | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
+  const briefingDialogRef = useRef<HTMLDialogElement>(null);
   const generatedYearsRef = useRef(new Set<number>());
   const endingSessionRef = useRef(false);
 
   useReveal(hasLaunched);
+
+  useEffect(() => {
+    const dialog = briefingDialogRef.current;
+    if (!dialog) return;
+    if (isBriefingOpen && !dialog.open) dialog.showModal();
+    if (!isBriefingOpen && dialog.open) dialog.close();
+  }, [isBriefingOpen]);
 
   const simulatedSet = useMemo(() => new Set(simulatedPersonIds), [simulatedPersonIds]);
   const filteredPeople = useMemo(
@@ -123,7 +133,7 @@ export default function Home() {
     if (simulatedSet.has(event.person_id)) selectPerson(event.person_id);
   };
 
-  const launchAtEvent = (event: TimelineEvent) => {
+  const startAtEvent = (event: TimelineEvent) => {
     let participants = simulatedPersonIds;
     if (participants.length === 0) {
       const eventPerson = people.find((person) => person.id === event.person_id) ?? people[0];
@@ -140,6 +150,11 @@ export default function Home() {
     setHasLaunched(true);
   };
 
+  const launchAtEvent = (event: TimelineEvent) => {
+    setBriefingEvent(event);
+    setIsBriefingOpen(true);
+  };
+
   const toggleSimulatedPerson = (personId: string) => {
     setSimulatedPersonIds((current) => {
       if (current.includes(personId)) {
@@ -150,7 +165,7 @@ export default function Home() {
     });
   };
 
-  const launchSimulation = () => {
+  const startSimulation = () => {
     if (simulatedPersonIds.length === 0) return;
     if (!simulatedSet.has(selectedPersonId)) {
       setSelectedPersonId(simulatedPersonIds[0]);
@@ -159,6 +174,28 @@ export default function Home() {
     setSimulationSessionId(createSimulationSessionId());
     setHasLaunched(true);
     setIsPlaying(true);
+  };
+
+  const launchSimulation = () => {
+    if (simulatedPersonIds.length === 0) return;
+    setBriefingEvent(null);
+    setIsBriefingOpen(true);
+  };
+
+  const confirmBriefing = () => {
+    const event = briefingEvent;
+    setIsBriefingOpen(false);
+    setBriefingEvent(null);
+    if (event) {
+      startAtEvent(event);
+    } else {
+      startSimulation();
+    }
+  };
+
+  const dismissBriefing = () => {
+    setIsBriefingOpen(false);
+    setBriefingEvent(null);
   };
 
   const returnToSetup = async () => {
@@ -225,12 +262,6 @@ export default function Home() {
       ) : (
         <div className="shell console">
           {sessionEndError && <p className="session-end-error" role="alert">{sessionEndError}</p>}
-          {simulationSessionId && (
-            <aside className="impostor-briefing" aria-label="Crew investigation">
-              <strong>One crew member is hiding something.</strong>
-              <span>Interview the subjects and compare their accounts to identify who does not belong.</span>
-            </aside>
-          )}
           <TimelinePanel
             events={filteredEvents}
             monthIndex={monthIndex}
@@ -262,6 +293,43 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <dialog
+        ref={briefingDialogRef}
+        className="impostor-modal"
+        aria-labelledby="impostor-modal-title"
+        aria-describedby="impostor-modal-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          dismissBriefing();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dismissBriefing();
+        }}
+      >
+        <div className="impostor-modal-content">
+          <div className="impostor-modal-kicker">
+            <span className="impostor-modal-signal" aria-hidden="true" />
+            Crew review <span>·</span> briefing
+          </div>
+          <h2 id="impostor-modal-title">One crew member is hiding something.</h2>
+          <p className="impostor-modal-lead" id="impostor-modal-description">
+            Interview the subjects and compare their accounts to identify who does not belong.
+          </p>
+          <div className="impostor-modal-objective">
+            <span>YOUR OBJECTIVE</span>
+            <p>Ask about their histories, roles, and shared milestones. Look for details that do not line up.</p>
+          </div>
+          <div className="impostor-modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={dismissBriefing}>
+              Not now
+            </button>
+            <button type="button" className="btn btn-primary" onClick={confirmBriefing} autoFocus>
+              Start the simulation <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </dialog>
 
       <PersonChatPanel
         people={filteredPeople}
